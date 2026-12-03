@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -73,6 +74,17 @@ def test_build_storybook_pdf_writes_manifest_and_pdf(isolated_project) -> None:
     assert result.contact_sheet_path.is_file()
     assert len(result.image_paths) == result.page_count
     assert _pdf_media_box(data) == (float(spec.page_width), float(spec.page_height))
+
+
+def test_build_storybook_pdf_is_independent_of_checkout_path(isolated_project, tmp_path) -> None:
+    _write_single_page_project(isolated_project, page_width=900, page_height=900)
+    other_checkout = tmp_path / "checkout_at_a_different_path"
+    shutil.copytree(isolated_project / "content", other_checkout / "content")
+
+    first = build_storybook_pdf(isolated_project)
+    second = build_storybook_pdf(other_checkout)
+
+    assert first.output_path.read_bytes() == second.output_path.read_bytes()
 
 
 @pytest.mark.slow
