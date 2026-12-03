@@ -15,6 +15,7 @@ Repository copies under `output/` document a prior release. Use the
 [book builder](quickstart.md) and [manuscript render](manuscript/README.md)
 to produce outputs for the current source in a disposable checkout.
 
-ReportLab uses the image filenames as part of the PDF resource identifiers.
-A fresh build from another checkout path can therefore change PDF bytes
-even when its page PNGs, contact sheet, and manifest match.
+The illustrated PDF uses decoded page pixels for image resource identifiers,
+so changing the checkout path preserves its bytes when the rendered pixels
+and PDF toolchain match. The fonts and rendering dependencies available on
+the host can affect regenerated pixels and PDF bytes.
