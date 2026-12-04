@@ -8,9 +8,12 @@ sheet produced during the book build.
 
 ## Read the published manuscript
 
-Read the [published HTML manuscript](https://6a47fd2233010f4eb138cdcd--tranquil-kleicha-0c9203.netlify.app/) or download the [v0.1.0 manuscript PDF](https://github.com/docxology/template_storybook/releases/download/v0.1.0/template_storybook_combined.pdf).
+Read the [illustrated descriptive manuscript](https://docxology.github.io/template_storybook/readers/b65d2d35/web/index.html) from source revision `b65d2d35`.
+The combined manuscript and its Story and Graphics section include the contact sheet.
 
-GitHub Pages deployment status is tracked in [issue #8](https://github.com/docxology/template_storybook/issues/8).
+For the original release, read the [v0.1.0 HTML archive](https://docxology.github.io/template_storybook/) or download the
+[v0.1.0 manuscript PDF](https://github.com/docxology/template_storybook/releases/download/v0.1.0/template_storybook_combined.pdf). The
+[archived Netlify manuscript](https://6a47fd2233010f4eb138cdcd--tranquil-kleicha-0c9203.netlify.app/) is also available.
 
 ## Render and validate
 
