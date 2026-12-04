@@ -7,7 +7,8 @@ rendered pages and their text overlays.
 
 - [Start a local build](docs/quickstart.md)
 - [Read the documentation](docs/README.md)
-- [Read or render the descriptive manuscript](docs/manuscript/README.md)
+- [Read the illustrated descriptive manuscript (b65d2d35)](https://docxology.github.io/template_storybook/readers/b65d2d35/web/index.html)
+- [Render the descriptive manuscript locally](docs/manuscript/README.md#render-and-validate)
 - [Read the published storybook snapshot](output/pdf/the-shape-between.pdf)
 
 ![Cover of The Shape Between](output/figures/storybook_pages/00_cover.png)
