@@ -1,5 +1,7 @@
 # The Shape Between
 
+**Publication:** The Shape Between — Daniel Ari Friedman. Archived on Zenodo: [10.5281/zenodo.21176000](https://doi.org/10.5281/zenodo.21176000) · [Cite this work](CITATION.cff)
+
 A standalone template for full-page illustrated storybooks. The bundled
 fictional story follows Tessa, a tetrahedron raised by cubes, and Ciro,
 a cube raised by tetrahedra. The storybook is assembled from procedurally
