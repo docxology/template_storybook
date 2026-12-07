@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
-from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
 
 from .illustration import render_page_image
@@ -113,8 +112,7 @@ def build_storybook_pdf(project_root: Path | str) -> RenderResult:
     canvas.setAuthor("Daniel Ari Friedman")
     canvas.setSubject(spec.subtitle)
     for path in image_paths:
-        image = ImageReader(str(path))
-        canvas.drawImage(image, 0, 0, width=page_width, height=page_height, preserveAspectRatio=False)
+        canvas.drawImage(str(path), 0, 0, width=page_width, height=page_height, preserveAspectRatio=False)
         canvas.showPage()
     canvas.save()
 

@@ -1,8 +1,7 @@
 # Troubleshooting
 
-If a page is missing from the PDF, use the [quick start](quickstart.md) to
-rebuild the complete book. Compare the page order in
-`output/data/storybook_manifest.json` with `content/story.yaml`.
+If a page is missing from the PDF, rerun Stage 02 and inspect
+`output/data/storybook_manifest.json`.
 
 If text is difficult to read, switch the page's `overlay_box` value in
 `content/story.yaml` or adjust the page palette. Reusable wrapping, font, and

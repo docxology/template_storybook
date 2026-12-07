@@ -23,7 +23,7 @@ metadata:
   license: "MIT"
   language: "en"
 
-manuscript_dir: "docs/manuscript"
+manuscript_dir: "manuscript"
 
 render:
   formats:
