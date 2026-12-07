@@ -1,11 +1,5 @@
-# LaTeX preamble
+# Preamble
 
-```latex
-\usepackage{graphicx}
-\usepackage{microtype}
-\usepackage{listings}
-\usepackage{amsthm}
-\newtheorem{theorem}{Theorem}
-\newtheorem{remark}{Remark}
-\newtheorem{example}{Example}
-```
+This manuscript describes the `template_storybook` exemplar. The primary
+artifact is the generated storybook PDF, while this manuscript documents the
+template mechanics for the shared repository renderer.
