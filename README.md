@@ -152,8 +152,10 @@ The page scripts are intentionally thin so forks can add, remove, or reorder
 pages without moving rendering behavior out of `src/`.
 
 Configuration entry points are `content/story.yaml` for story data and
-`manuscript/config.yaml` / `manuscript/config.yaml.example` for repository
+[manuscript configuration](docs/manuscript/config.yaml) and
+[example configuration](docs/manuscript/config.yaml.example) for repository
 pipeline metadata, render formats, and the Stage-02 script list.
+See the [documentation index](docs/README.md) and [API guide](docs/api/README.md).
 
 ## Tests
 
@@ -175,7 +177,7 @@ The suite uses the real YAML content and renders real PNG/PDF artifacts.
 
 ## Optional hardening
 
-Default CI builds this template's wheel and runs focused behavioral tests. Further
-hardening can add native edition layout, accessible illustrations and reader review. The complete suites and native/provider acceptance remain opt-in;
-see [functional CI and hardening](../../../docs/development/ci.md) for commands
-and the evidence each lane establishes.
+The [standalone CI workflow](.github/workflows/ci.yml) runs the pytest suite.
+Template's [functional CI and hardening](https://github.com/docxology/template/blob/5f6566160ed5787b91a20fab984d31ce1366a8ee/docs/development/ci.md)
+describes additional build and acceptance lanes. Native edition layout,
+illustration accessibility, and reader review require their own evidence.
