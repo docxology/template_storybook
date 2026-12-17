@@ -1,0 +1,38 @@
+# Storybook interfaces
+
+The installed import is `storybook`. Its [initializer](../../src/storybook/__init__.py)
+enumerates the package exports. The [standalone setup](../../README.md#standalone-repository-project-root)
+describes the Template SDK prerequisite, and the [quickstart](../quickstart.md)
+shows how to produce the illustrated book. Rendering is local. The project
+does not expose an HTTP API or fetch illustrations from a service.
+
+## Python exports
+
+| Purpose | Exported names and behavior |
+| --- | --- |
+| Story and page types | [`Character`, `PageSpec`, `StorybookSpec`, `RenderResult`](../../src/storybook/models.py) are frozen dataclasses. The spec finds pages by slug or number and raises `KeyError` for an unknown page. The render result records paths and page count. |
+| Load and validate input | [`load_storybook`, `TRIM_SIZES`, `validate_accessibility_metadata`, `storybook_variables`](../../src/storybook/story.py). Load `content/story.yaml` from a project root into a validated spec. The loader enforces contiguous page numbers starting at zero and dimensions for recognized trim sizes. The metadata validator returns issue strings and the variable builder returns a dictionary with cast, page, and generated alternative text. |
+| Create and find characters | [`generate_character`, `generate_cast`, `character_by_id`, `child_pair`](../../src/storybook/characters.py). Construct validated cube or tetrahedron shapes, validate a nonempty cast with unique IDs, look up a character with `None` for a miss, or retrieve the bundled pair with IDs `tessa` and `ciro`. The last helper raises `ValueError` if either ID is missing. |
+| Render and assemble | [`render_story_page`, `render_story_number`, `render_all_images`, `build_contact_sheet`, `build_storybook_pdf`](../../src/storybook/rendering.py). The first two create a PNG selected by slug or number. The all-images function returns the PNG paths in configured order. The contact-sheet builder accepts ordered image paths and writes a separate PNG. The PDF builder rerenders the images and returns a `RenderResult` for the PDF, page PNGs, contact sheet, JSON manifest, and Markdown summary. |
+| Audit text contrast | [`contrast_ratio`, `validate_text_contrast`, `audit_rendered_text_contrast`](../../src/storybook/text_layout.py). Compute the relative-luminance ratio of two RGB colors, check the fixed overlay palette against a configurable threshold (default 4.5), or check rendered text ink and the declared contrast pair for a page. These checks cover specific color and pixel conditions. |
+
+A minimal read-only inspection after setup is `load_storybook(Path("."))`.
+See the [story data guide](../../content/README.md) for editable input. Use a
+trusted project tree for writes, including any configured PDF and page paths.
+Full renders remove PNGs in `output/figures/storybook_pages/` whose names
+no longer appear in the current story.
+
+## Scripts and implementation
+
+The [script guide](../../scripts/README.md) maps the thin wrappers for the
+cover, numbered pages, and complete PDF. They accept
+`--project-root PATH` and delegate into the package. The Template stages in the
+[rendering guide](../rendering_pipeline.md) run from the Template monorepo.
+
+For internal changes, start with [the source guide](../../src/storybook/README.md).
+[`illustration.py`](../../src/storybook/illustration.py) draws scenes with Pillow
+and calls [`text_layout.py`](../../src/storybook/text_layout.py) for fonts,
+wrapping, and overlays. [`rendering.py`](../../src/storybook/rendering.py)
+assigns page paths, assembles the PDF using ReportLab, and writes the output
+manifest. Keep these responsibilities in the package so the scripts remain
+selectors.
