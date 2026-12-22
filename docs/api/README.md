@@ -25,7 +25,9 @@ no longer appear in the current story.
 ## Scripts and implementation
 
 The [script guide](../../scripts/README.md) maps the thin wrappers for the
-cover, numbered pages, and complete PDF. They accept
+cover, numbered pages, and complete PDF. For the JSON output, see the
+[manifest contract](../output_conventions.md#read-the-manifest).
+The wrappers accept
 `--project-root PATH` and delegate into the package. The Template stages in the
 [rendering guide](../rendering_pipeline.md) run from the Template monorepo.
 
