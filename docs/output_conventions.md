@@ -23,10 +23,30 @@ the PDF path, page count, ordered image paths, and the manifest, summary,
 and contact-sheet paths. For paths inside the supplied project root,
 the serializer writes project-relative paths.
 
-`render.text_contrast_audit` contains one rendered text contrast result
-per page in the same order. Read this alongside the page metadata. The
-[contrast checks](../tests/test_contrast_audit.py) cover page text and
-declared colors.
+### Read the per-page contrast audit
+
+`render.text_contrast_audit` contains one record per configured page, in
+the same order as `pages` and `render.image_paths`. The
+[contrast helper](../src/storybook/text_layout.py) returns these fields.
+
+| Field | Meaning |
+| --- | --- |
+| `page` | The page slug. |
+| `ink_present` | The exact expected ink RGB value occurs somewhere in the page PNG after conversion to RGB. Every recorded result has `true`. |
+| `contrast_ratio` | The relative-luminance ratio of the declared ink and background colors, rounded to three decimal places. The audit compares the unrounded ratio with 4.5. |
+| `overlay` | True when the page sets `overlay_box` or has the slug `publication_information`. The cover always uses its own declared color pair. |
+
+The ratio describes a declared palette pair and the ink check scans the
+entire image for an exact color match. For checks that sample rendered
+panel colors in the caption region, see the
+[contrast tests](../tests/test_contrast_audit.py).
+
+The helper raises `ValueError` when the expected ink is missing or the
+declared contrast ratio is below 4.5. The builder runs that audit after
+writing the page PNGs, PDF, and contact sheet and before writing the
+manifest and summary. Use the build result and its fresh manifest together.
+A failed audit can leave updated images and PDF alongside reports from
+an earlier run.
 
 ## Inspect or rebuild
 
