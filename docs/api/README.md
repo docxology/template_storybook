@@ -22,6 +22,31 @@ trusted project tree for writes, including any configured PDF and page paths.
 Full renders remove PNGs in `output/figures/storybook_pages/` whose names
 no longer appear in the current story.
 
+## Page accessibility metadata
+
+[`validate_accessibility_metadata(spec)`](../../src/storybook/story.py)
+returns a tuple of issue strings, or an empty tuple when its checks pass.
+It checks the story title and subtitle, duplicate page slugs, blank page
+titles, scenes or text, and caption positions. `load_storybook(project_root)`
+raises `ValueError` on these issues when loading `content/story.yaml`.
+The YAML loader also checks field shapes and supplies `bottom` when
+`caption_position` is omitted. The accepted positions are `top` and
+`bottom`.
+
+`storybook_variables(spec)` returns a mapping whose `pages` list holds
+the page records in story order. Each page's generated `alt_text` uses
+its title, scene, and story text. Its `caption_zone` contains the
+selected `position` and fixed `minimum_height` metadata value of `120`.
+[Page text drawing](../../src/storybook/text_layout.py) uses the caption
+position and the wrapped text to calculate the layout for ordinary story
+pages.
+
+The [native PDF builder](../../src/storybook/rendering.py) draws each
+rendered page as an image. It writes the page descriptions only to the
+[JSON manifest](../output_conventions.md#read-the-manifest). The Template
+manuscript has a separate [figure registry](../manuscript/assets/figure_registry.json)
+that supplies `metadata.alt_text` for its contact-sheet figure.
+
 ## Scripts and implementation
 
 The [script guide](../../scripts/README.md) maps the thin wrappers for the
