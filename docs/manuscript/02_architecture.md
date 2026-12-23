@@ -4,8 +4,6 @@ The storybook uses the same Layer-2 project contract as the other public
 templates:
 
 - `content/story.yaml` owns cast records and page records.
-- [`docs/manuscript/config.yaml`](config.yaml) holds the standalone project’s
-  manuscript metadata and render settings.
 - `src/storybook/characters.py` validates shape characters.
 - `src/storybook/story.py` loads the content file into typed records.
 - `src/storybook/illustration.py` renders the full-page scenes.

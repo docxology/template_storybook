@@ -13,7 +13,7 @@
     "AGENTS.md": "0d5d8e7b554baa239c13c2a9ca163d890b8b5a0a02d3e31b5a58c1ad808aa46a",
     "CITATION.cff": "5542d74e88ba62ef21cfcec9c77d7e6c09c87e748c3db8184e27f18ac65d417c",
     "LICENSE": "72f87c6cb562ffc6f870dc124d86b45ee0df5460e83fe8443d8e2ae65777e978",
-    "README.md": "c064884fafe95adfeced5313ca1df2b8addd5f008bb1e9b82b01dc90d8ace47a",
+    "README.md": "ecf5b6ea67084ab9d310cd9f3687d7659b5b966d74ddb9223269a81c6291d383",
     "STANDALONE.md": "3a1917f82eddb8954e75bb4003b7287b7d72843e8bc0b483b0c8f2fc1a98236d",
     "TODO.md": "02147c4f339180ac9f2be20e34590bf1f0c5a8cbabf009a0ed6376487c1dbee4",
     "codemeta.json": "4ca339d66abba72f10c4462eb89b6c537f8acb96c9a8d8e4b10a190e678e2412",
@@ -37,7 +37,7 @@
     "docs/manuscript/AGENTS.md": "cfbd7998417342aabe8662cc8eb34a5b3f9d779a827b7206b52734a5df20cf07",
     "docs/manuscript/README.md": "2077e23fe31b60cce98ad0cceef218920c85471273d1c5dde23190e640f19ee9",
     "docs/manuscript/SYNTAX.md": "ae009ea861a3f3d7e4a188dfe39c321081d63a67d1e1feadbb8e6619361c4b05",
-    "docs/manuscript/config.yaml": "549104864d41e471427ab0da8871356e8e72fab3d1af65b287dcd778985a34e6",
+    "docs/manuscript/config.yaml": "e5779a891ed2cedad21b68c0a7b189a5ec519c9c23bb543f26f3074715d98b4d",
     "docs/manuscript/config.yaml.example": "824554e517755cf99d4571b28c6ed069dbdf7982623c1d5fc4f62a70d35590b9",
     "docs/manuscript/preamble.md": "0bf8c66c344e724d3451449c72271ecd5daad5ac21cd6bab2b8618fe051d70f6",
     "docs/manuscript/references.bib": "14a1bd9044dedfeafe0ec8b68db4041531d8d8fc7146228e081ec15bb6a2b19d",
@@ -49,7 +49,7 @@
     "docs/troubleshooting.md": "03751532cf0bf39f25967dba000b119ca3046583653c53bd2f2f21f48479d6f4",
     "domain_profile.yaml": "c91d49fae8248eb25f4a42f97d7452568babf4224a63878fe660befd7be139f8",
     "experiment_plan.yaml": "a7c373cdb3ad5ba1dbf2224eaa987d17a4337810ae258285445328a60b468341",
-    "pyproject.toml": "cc86ab03e88f2a79bd51abb4916cbc12d1e44ab2098c1264316aab09d8d0c3e0",
+    "pyproject.toml": "1c7abe90ec8561f669b5e6ac09af1744fdcc53b31b6dc6b6a49d60fd1524b10e",
     "scripts/10_render_cover.py": "ca4a280ef749fe6e239d6c7fc0221fbdf7b95907cf9c513a45a919d35e8967fe",
     "scripts/20_render_page_01.py": "43a863445d35b30c87ce4cbf25de85d468eeca4fa3c5188bcb77e1d3c0220c76",
     "scripts/21_render_page_02.py": "0d2a29940394a7a388b58c4b5f99702b20ea1adc530760d56bc0f414990a0711",
@@ -90,11 +90,11 @@
     "tests/test_rendering.py": "1654e04e4134a144d73350f9a75d4449ad3db8b5785198559bbed6c6b43a77c8",
     "tests/test_story.py": "def96dba8742ff32c38abf9c583d148ee39c3ef51862cb5edfc57dc487888e64",
     "tests/test_text_layout.py": "0127dafe8d34cd30797f6948e5aeda42ad7acff0d37a75135f6313e05192f69e",
-    "uv.lock": "db48f0987ddadc8e9ba9375960570c8b3bd939cfcb07662ad16881c6c91246ba"
+    "uv.lock": "4ce62e5721f5a95889d99146e65a4db824f6572be706d197a894df61eec4b590"
   },
-  "infrastructure_version": "5.2.0",
+  "infrastructure_version": "5.3.0",
   "resource_dependencies": [],
   "schema_version": 2,
-  "source_commit": "5f6566160ed5787b91a20fab984d31ce1366a8ee",
+  "source_commit": "3dd13aa7c31f50c23f5b01c6db6ea01d03c2eb16",
   "source_project": "templates/template_storybook"
 }

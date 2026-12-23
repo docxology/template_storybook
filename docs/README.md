@@ -1,8 +1,6 @@
 # Storybook Docs
 
 - [Architecture](architecture.md)
-- [API and script interfaces](api/README.md)
-- [Manuscript](manuscript/README.md)
 - [Quickstart](quickstart.md)
 - [Rendering pipeline](rendering_pipeline.md)
 - [Forking guide](forking_guide.md)

@@ -14,22 +14,20 @@ using project-local source code and thin Stage-02 scripts.
 - `scripts/` may only select a page or final artifact and call `src/storybook/`.
 - `output/` is generated; regenerate it through scripts rather than editing it.
 
-Configuration entry points are [story data](content/story.yaml) and the
-[manuscript configuration](docs/manuscript/config.yaml). Keep the
-[example configuration](docs/manuscript/config.yaml.example) aligned for forks.
-See the [documentation index](docs/README.md) for interface and rendering guides.
+Configuration entry points are `content/story.yaml` and
+`manuscript/config.yaml`; keep `manuscript/config.yaml.example` aligned for
+forks.
 
 For project-scale decisions and negative controls, follow the repository memory
 and decision-record rule in
-[`docs/rules/memory_and_decision_records.md`](https://github.com/docxology/template/blob/5f6566160ed5787b91a20fab984d31ce1366a8ee/docs/rules/memory_and_decision_records.md).
+[`docs/rules/memory_and_decision_records.md`](../../../docs/rules/memory_and_decision_records.md).
 
 ## Verification
 
-For a standalone export, use the [prepared checkout instructions](README.md#standalone-repository-project-root).
-In the Template monorepo, run from the Template root:
+Run from the repository root:
 
 ```bash
-uv run pytest projects/templates/template_storybook/tests/ --cov=projects/templates/template_storybook/src --cov-branch --cov-fail-under=90
+uv run pytest projects/templates/template_storybook/tests/ --cov=projects/templates/template_storybook/src --cov-fail-under=90
 uv run python scripts/pipeline/stage_02_analysis.py --project templates/template_storybook
 uv run python scripts/pipeline/stage_03_render.py --project templates/template_storybook
 uv run python scripts/pipeline/stage_04_validate.py --project templates/template_storybook
