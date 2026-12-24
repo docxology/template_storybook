@@ -9,9 +9,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
-from storybook import render_story_number
+from storybook import load_storybook, render_story_number
+from storybook.models import PageSpec
+from storybook.text_layout import LIGHT_TEXT_RGB, audit_rendered_text_contrast
 
 
 # ---------------------------------------------------------------------------
@@ -211,3 +214,39 @@ def test_all_overlay_pages_pass_contrast_audit(isolated_project: Path) -> None:
     # Report the minimum for visibility on failure.
     min_page, min_ratio = min(ratios, key=lambda item: item[1])
     assert min_ratio >= 4.5, f"Lowest contrast was page {min_page} at {min_ratio:.2f}:1"
+
+
+def _direct_overlay_page() -> PageSpec:
+    return PageSpec(
+        number=1,
+        slug="pointed_house",
+        title="The Pointed House",
+        scene="tetra_home",
+        text="A direct-overlay page with a short caption.",
+        overlay_box=False,
+        palette=("#111111", "#eeeeee", "#222222", "#dddddd"),
+    )
+
+
+def test_direct_overlay_rejects_flat_ink_field(tmp_path: Path) -> None:
+    """A uniform canvas made only of the declared ink color has no local contrast."""
+    flat = tmp_path / "flat_ink.png"
+    Image.new("RGB", (600, 900), LIGHT_TEXT_RGB).save(flat)
+
+    with pytest.raises(ValueError, match="text contrast audit failed"):
+        audit_rendered_text_contrast(flat, _direct_overlay_page())
+
+
+def test_audit_measures_local_raster_contrast_on_rendered_page(isolated_project: Path) -> None:
+    """The positive control uses real rendered pixels rather than declared constants."""
+    spec = load_storybook(isolated_project)
+    page = spec.page_by_number(3)
+    image_path = render_story_number(isolated_project, 3)
+
+    row = audit_rendered_text_contrast(image_path, page)
+
+    assert row["page"] == page.slug
+    assert row["ink_present"] is True
+    assert row["contrast_ratio"] >= 4.5
+    assert row["sample_count"] > 0
+    assert len(row["background_rgb"]) == 3

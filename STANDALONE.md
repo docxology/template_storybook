@@ -54,13 +54,14 @@ rsync -a \
 
 ## Validation Commands
 
-Prepare the real SDK and own environment with the
-[parent README's standalone recipe](README.md). From the prepared copied
-project root:
+Prepare the standalone environment with the
+[standalone recipe](README.md#standalone-repository-project-root). From the
+copied project root:
 
 ```bash
-.venv/bin/python -I -m pytest tests/ --cov=src --cov-fail-under=90
-.venv/bin/python scripts/90_build_storybook_pdf.py
+uv sync --extra dev --python 3.14
+uv run --extra dev pytest tests/ --cov=src --cov-fail-under=90
+uv run python scripts/90_build_storybook_pdf.py
 ```
 
 Inspect every generated page/contact sheet; a build is not independent visual

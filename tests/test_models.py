@@ -80,3 +80,20 @@ def test_render_result_to_dict_prefers_project_relative_paths(tmp_path: Path) ->
 
     absolute = result.to_dict()
     assert str(absolute["output_path"]).startswith(str(tmp_path))
+
+
+def test_render_result_to_dict_fails_closed_outside_root(tmp_path: Path) -> None:
+    root = tmp_path / "project"
+    root.mkdir()
+    outside = tmp_path / "outside.pdf"
+    result = RenderResult(
+        output_path=outside,
+        page_count=1,
+        image_paths=(root / "output" / "03_cover.png",),
+        manifest_path=root / "output" / "manifest.json",
+        summary_path=root / "output" / "summary.json",
+        contact_sheet_path=None,
+    )
+
+    with pytest.raises(ValueError, match="outside the project root"):
+        result.to_dict(root=root)

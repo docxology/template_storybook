@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
+import pytest
 from PIL import Image, ImageDraw
 
 from storybook import load_storybook
@@ -37,3 +39,41 @@ def test_render_page_image_writes_sized_png(project_root: Path, tmp_path: Path) 
         assert out.exists()
         with Image.open(out) as rendered:
             assert rendered.size == (spec.page_width, spec.page_height)
+
+
+def _hex_rgb(value: str) -> tuple[int, int, int]:
+    value = value.lstrip("#")
+    return (int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16))
+
+
+@pytest.mark.parametrize(
+    ("page_width", "page_height"),
+    [(900, 900), (1600, 900), (800, 1200)],
+)
+def test_non_portrait_scenes_keep_main_characters_on_page(
+    project_root: Path, tmp_path: Path, page_width: int, page_height: int
+) -> None:
+    spec = replace(
+        load_storybook(project_root),
+        page_width=page_width,
+        page_height=page_height,
+        trim_size="custom",
+    )
+    character_colors = {_hex_rgb(character.fill) for character in spec.characters}
+    required_by_scene = {
+        "square_house": ["#f5c84c", "#8fb3ff"],
+        "pointed_house": ["#62c7d8", "#ff9d7a"],
+        "shadow_school": ["#f5c84c", "#62c7d8"],
+        "vector_garden": ["#f5c84c", "#62c7d8"],
+    }
+
+    for slug, required_colors in required_by_scene.items():
+        page = replace(spec.page_by_slug(slug), text="A short caption.")
+        out = render_page_image(spec, page, tmp_path / f"{slug}_{page_width}x{page_height}.png")
+        with Image.open(out) as rendered:
+            assert rendered.size == (page_width, page_height)
+            colors = {rgb for _, rgb in rendered.convert("RGB").getcolors(maxcolors=page_width * page_height)}
+
+        assert character_colors.issuperset({_hex_rgb(color) for color in required_colors})
+        for color in required_colors:
+            assert _hex_rgb(color) in colors, f"{slug} lost character color {color} at {page_width}x{page_height}"

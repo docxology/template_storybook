@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, cast
@@ -7,6 +8,7 @@ from typing import Any, cast
 import yaml
 
 from .characters import generate_cast
+from .colors import validate_hex_rgb
 from .models import PageSpec, StorybookSpec
 
 
@@ -30,13 +32,16 @@ def _require_int(record: Mapping[str, object], key: str) -> int:
     return value
 
 
-def _palette(record: Mapping[str, object]) -> tuple[str, str, str, str]:
+_SAFE_SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
+
+
+def _palette(record: Mapping[str, object], page_label: str) -> tuple[str, str, str, str]:
     value = record.get("palette")
     if not isinstance(value, list) or len(value) != 4:
-        raise ValueError("page.palette must contain exactly four colors")
-    colors = [item for item in value if isinstance(item, str) and item.startswith("#")]
-    if len(colors) != 4:
-        raise ValueError("page.palette colors must be hex strings")
+        raise ValueError(f"{page_label}.palette must contain exactly four colors")
+    colors = [
+        validate_hex_rgb(item, field=f"{page_label}.palette[{index}]") for index, item in enumerate(value)
+    ]
     return (colors[0], colors[1], colors[2], colors[3])
 
 
@@ -59,16 +64,38 @@ def _page(record: Mapping[str, object]) -> PageSpec:
     overlay_box = record.get("overlay_box")
     if not isinstance(overlay_box, bool):
         raise ValueError("page.overlay_box must be true or false")
+    number = _require_int(record, "number")
+    page_label = f"page {number}"
+    slug = _require_text(record, "slug")
+    if _SAFE_SLUG.fullmatch(slug) is None:
+        raise ValueError(
+            f"{page_label}.slug must be a safe filename token containing only letters, digits, underscores, "
+            f"or hyphens, got {slug!r}"
+        )
     return PageSpec(
-        number=_require_int(record, "number"),
-        slug=_require_text(record, "slug"),
+        number=number,
+        slug=slug,
         title=_require_text(record, "title"),
         scene=_require_text(record, "scene"),
         text=_require_text(record, "text"),
         overlay_box=overlay_box,
-        palette=_palette(record),
+        palette=_palette(record, page_label),
         caption_position=_caption_position(record),
     )
+
+
+def _output_pdf_path(storybook: Mapping[str, object], root: Path) -> Path:
+    raw = _require_text(storybook, "output_pdf")
+    candidate = Path(raw)
+    if candidate.is_absolute():
+        raise ValueError(f"storybook.output_pdf must be relative to the project root, got {raw!r}")
+    if ".." in candidate.parts:
+        raise ValueError(f"storybook.output_pdf must not contain parent-directory segments, got {raw!r}")
+    resolved_root = root.resolve()
+    resolved_target = (root / candidate).resolve()
+    if resolved_target == resolved_root or not resolved_target.is_relative_to(resolved_root):
+        raise ValueError(f"storybook.output_pdf must resolve inside the project root, got {raw!r}")
+    return candidate
 
 
 def load_storybook(project_root: Path | str) -> StorybookSpec:
@@ -87,12 +114,14 @@ def load_storybook(project_root: Path | str) -> StorybookSpec:
     page_records = data.get("pages")
     if not isinstance(page_records, list):
         raise ValueError("pages must be a list")
+    if not page_records:
+        raise ValueError("pages must contain at least one page")
     pages = tuple(_page(_require_mapping(item, "page")) for item in page_records)
     page_numbers = [page.number for page in pages]
     if page_numbers != list(range(len(pages))):
         raise ValueError("pages must be numbered contiguously from 0")
 
-    output_pdf = Path(_require_text(storybook, "output_pdf"))
+    output_pdf = _output_pdf_path(storybook, root)
     page_width = _require_int(storybook, "page_width")
     page_height = _require_int(storybook, "page_height")
     trim_size = storybook.get("trim_size", "custom")

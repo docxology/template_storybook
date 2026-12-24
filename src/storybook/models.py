@@ -91,10 +91,13 @@ class RenderResult:
 
         def serialize(path: Path) -> str:
             if root is not None:
+                resolved_root = root.resolve()
+                candidate = path if path.is_absolute() else root / path
+                resolved = candidate.resolve()
                 try:
-                    return path.resolve().relative_to(root.resolve()).as_posix()
-                except ValueError:
-                    pass
+                    return resolved.relative_to(resolved_root).as_posix()
+                except ValueError as exc:
+                    raise ValueError(f"render path {path!s} is outside the project root {root!s}") from exc
             return str(path)
 
         return {

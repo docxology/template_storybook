@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from .colors import validate_hex_rgb
 from .models import Character
 
 VALID_SHAPES = frozenset({"cube", "tetrahedron"})
@@ -23,13 +24,17 @@ def generate_character(record: Mapping[str, object]) -> Character:
     if family_shape not in VALID_SHAPES:
         raise ValueError(f"Unsupported family shape: {family_shape}")
 
+    character_id = _require_text(record, "id")
+    fill = validate_hex_rgb(_require_text(record, "fill"), field=f"character.{character_id}.fill")
+    accent = validate_hex_rgb(_require_text(record, "accent"), field=f"character.{character_id}.accent")
+
     return Character(
-        character_id=_require_text(record, "id"),
+        character_id=character_id,
         name=_require_text(record, "name"),
         shape=shape,
         family_shape=family_shape,
-        fill=_require_text(record, "fill"),
-        accent=_require_text(record, "accent"),
+        fill=fill,
+        accent=accent,
         role=_require_text(record, "role"),
     )
 

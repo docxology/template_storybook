@@ -90,3 +90,79 @@ def test_accessibility_metadata_rejects_duplicate_slugs(isolated_project) -> Non
     altered = replace(spec, pages=(spec.pages[0], duplicate, *spec.pages[2:]))
 
     assert any("duplicate page slug" in issue for issue in validate_accessibility_metadata(altered))
+
+
+def _write_story(project, payload: dict[str, object]) -> None:
+    story_path = project / "content" / "story.yaml"
+    story_path.write_text(yaml.safe_dump(payload), encoding="utf-8")
+
+
+def _story_payload(project) -> dict[str, object]:
+    story_path = project / "content" / "story.yaml"
+    return yaml.safe_load(story_path.read_text(encoding="utf-8"))
+
+
+def test_empty_pages_fail_at_load_before_outputs(isolated_project) -> None:
+    payload = _story_payload(isolated_project)
+    payload["pages"] = []
+    _write_story(isolated_project, payload)
+
+    with pytest.raises(ValueError, match="pages"):
+        load_storybook(isolated_project)
+
+    assert not (isolated_project / "output").exists()
+
+
+def test_valid_mixed_case_hex_colors_normalize(isolated_project) -> None:
+    payload = _story_payload(isolated_project)
+    payload["pages"][0]["palette"][0] = "#A1b2C3"
+    payload["characters"][0]["fill"] = "#E8F1F8"
+    payload["characters"][0]["accent"] = "#1D3557"
+    _write_story(isolated_project, payload)
+
+    spec = load_storybook(isolated_project)
+
+    assert spec.pages[0].palette[0] == "#a1b2c3"
+    assert spec.characters[0].fill == "#e8f1f8"
+    assert spec.characters[0].accent == "#1d3557"
+
+
+def test_invalid_palette_hex_fails_at_load(isolated_project) -> None:
+    payload = _story_payload(isolated_project)
+    payload["pages"][3]["palette"][1] = "#12zz56"
+    _write_story(isolated_project, payload)
+
+    with pytest.raises(ValueError, match=r"page 3\.palette\[1\]"):
+        load_storybook(isolated_project)
+
+
+def test_invalid_character_hex_fails_at_load(isolated_project) -> None:
+    payload = _story_payload(isolated_project)
+    payload["characters"][1]["accent"] = "#12zz56"
+    _write_story(isolated_project, payload)
+
+    with pytest.raises(ValueError, match=r"character\.ciro\.accent"):
+        load_storybook(isolated_project)
+
+
+@pytest.mark.parametrize("style", ["absolute", "parent"])
+def test_output_pdf_cannot_escape_project_root(isolated_project, tmp_path, style: str) -> None:
+    escaped = tmp_path / "escaped.pdf"
+    payload = _story_payload(isolated_project)
+    payload["storybook"]["output_pdf"] = str(escaped) if style == "absolute" else "../escaped.pdf"
+    _write_story(isolated_project, payload)
+
+    with pytest.raises(ValueError, match="output_pdf"):
+        load_storybook(isolated_project)
+
+    assert not escaped.exists()
+
+
+@pytest.mark.parametrize("bad_slug", ["../outside", "nested/page", "a\\b"])
+def test_page_slug_rejects_path_tokens(isolated_project, bad_slug: str) -> None:
+    payload = _story_payload(isolated_project)
+    payload["pages"][2]["slug"] = bad_slug
+    _write_story(isolated_project, payload)
+
+    with pytest.raises(ValueError, match="slug"):
+        load_storybook(isolated_project)
