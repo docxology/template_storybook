@@ -15,6 +15,26 @@ LIGHT_TEXT_RGB = (255, 250, 240)
 DARK_SHADOW_RGB = (12, 14, 24)
 COVER_TEXT_RGB = (255, 249, 236)
 
+MINIMUM_TEXT_CONTRAST = 4.5
+CAPTION_MARGIN = 86
+CAPTION_MAX_CHARS = 40
+PUBLICATION_MARGIN = 112
+_AUDIT_MAX_SAMPLES = 4000
+_AUDIT_OFFSETS = tuple(
+    (dx, dy)
+    for radius in (1, 2, 3, 4, 6)
+    for dx, dy in (
+        (radius, 0),
+        (-radius, 0),
+        (0, radius),
+        (0, -radius),
+        (radius, radius),
+        (-radius, -radius),
+        (radius, -radius),
+        (-radius, radius),
+    )
+)
+
 
 def contrast_ratio(foreground: tuple[int, int, int], background: tuple[int, int, int]) -> float:
     """Return the WCAG relative-luminance contrast ratio for two RGB colors."""
@@ -39,24 +59,116 @@ def validate_text_contrast(*, minimum: float = 4.5) -> float:
     return ratio
 
 
-def audit_rendered_text_contrast(image_path: str | Path, page: PageSpec) -> dict[str, object]:
-    """Audit that rendered text ink exists and its declared pair is readable."""
-    with Image.open(image_path) as source:
-        image = source.convert("RGB")
-        pixel_data = image.get_flattened_data() if hasattr(image, "get_flattened_data") else image.getdata()
-        colors = set(pixel_data)
+def _caption_layout(page: PageSpec, height: int) -> tuple[list[str], list[str], int, int]:
+    title_lines = wrapped_lines(page.title, 24)
+    body_lines = wrapped_lines(page.text, CAPTION_MAX_CHARS)
+    line_gap = 12
+    title_height = 68 * len(title_lines)
+    body_height = 48 * len(body_lines)
+    box_height = title_height + body_height + 72
+    top = height - box_height - 88
+    if page.caption_position == "top":
+        top = 92
+    return title_lines, body_lines, top, box_height
+
+
+def _audit_regions(width: int, height: int, page: PageSpec) -> list[tuple[int, int, int, int]]:
+    if page.slug == "cover":
+        return [
+            (0, 60, width, min(height, 560)),
+            (70, max(0, height - 360), width - 70, height - 50),
+        ]
+    if page.slug == "publication_information":
+        return [
+            (
+                PUBLICATION_MARGIN - 38,
+                150,
+                width - PUBLICATION_MARGIN + 38,
+                height - 170,
+            )
+        ]
+    _, _, top, box_height = _caption_layout(page, height)
+    return [
+        (
+            CAPTION_MARGIN - 10,
+            max(0, top - 40),
+            width - CAPTION_MARGIN + 10,
+            min(height, top + box_height + 40),
+        )
+    ]
+
+
+def audit_rendered_text_contrast(
+    image_path: str | Path, page: PageSpec, *, minimum: float = MINIMUM_TEXT_CONTRAST
+) -> dict[str, object]:
+    """Audit the local raster contrast around the rendered text ink."""
     overlay = page.overlay_box or page.slug == "publication_information"
     if page.slug == "cover":
         ink = COVER_TEXT_RGB
-        pair_background = (10, 12, 24)
     else:
         ink = PANEL_TEXT_RGB if overlay else LIGHT_TEXT_RGB
-        pair_background = PANEL_BACKGROUND_RGB if overlay else DARK_SHADOW_RGB
-    ratio = contrast_ratio(ink, pair_background)
-    ink_present = ink in colors
-    if not ink_present or ratio < 4.5:
-        raise ValueError(f"text contrast audit failed for {page.slug}: ink_present={ink_present}, ratio={ratio:.2f}")
-    return {"page": page.slug, "ink_present": ink_present, "contrast_ratio": round(ratio, 3), "overlay": overlay}
+
+    with Image.open(image_path) as source:
+        image = source.convert("RGB")
+        width, height = image.size
+        pixels = image.load()
+
+    ink_points: list[tuple[int, int]] = []
+    for x0, y0, x1, y1 in _audit_regions(width, height, page):
+        for y in range(max(0, y0), min(height, y1)):
+            for x in range(max(0, x0), min(width, x1)):
+                if pixels[x, y] == ink:
+                    ink_points.append((x, y))
+    if not ink_points:
+        raise ValueError(f"text contrast audit failed for {page.slug}: ink {ink} not found in rendered text region")
+
+    step = max(1, len(ink_points) // _AUDIT_MAX_SAMPLES)
+    ratios: list[float] = []
+    backgrounds: list[tuple[int, int, int]] = []
+    for x, y in ink_points[::step]:
+        best_ratio = 0.0
+        best_background: tuple[int, int, int] | None = None
+        for dx, dy in _AUDIT_OFFSETS:
+            nx, ny = x + dx, y + dy
+            if not (0 <= nx < width and 0 <= ny < height):
+                continue
+            neighbor = pixels[nx, ny]
+            if neighbor == ink:
+                continue
+            ratio = contrast_ratio(ink, neighbor)
+            if ratio > best_ratio:
+                best_ratio = ratio
+                best_background = neighbor
+        if best_background is not None:
+            ratios.append(best_ratio)
+            backgrounds.append(best_background)
+
+    if not ratios:
+        raise ValueError(
+            f"text contrast audit failed for {page.slug}: no local background pixels adjacent to ink {ink}"
+        )
+    if len(ratios) * 2 < len(ink_points[::step]):
+        raise ValueError(
+            f"text contrast audit failed for {page.slug}: too few ink pixels have an adjacent background"
+        )
+    ratios.sort()
+    median_ratio = ratios[len(ratios) // 2]
+    if median_ratio < minimum:
+        raise ValueError(
+            f"text contrast audit failed for {page.slug}: local median contrast {median_ratio:.2f} "
+            f"is below the {minimum:.2f} minimum"
+        )
+    median_background = tuple(
+        sorted(background[index] for background in backgrounds)[len(backgrounds) // 2] for index in range(3)
+    )
+    return {
+        "page": page.slug,
+        "ink_present": True,
+        "contrast_ratio": round(median_ratio, 3),
+        "overlay": overlay,
+        "background_rgb": list(median_background),
+        "sample_count": len(ratios),
+    }
 
 
 def load_font(size: int, *, bold: bool = False) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
@@ -147,17 +259,9 @@ def draw_page_text(image: Image.Image, page: PageSpec) -> None:
     width, height = image.size
     title_font = load_font(58, bold=True)
     text_font = load_font(37)
-    margin = 86
-    max_chars = 40
-    title_lines = wrapped_lines(page.title, 24)
-    body_lines = wrapped_lines(page.text, max_chars)
+    margin = CAPTION_MARGIN
+    title_lines, body_lines, top, box_height = _caption_layout(page, height)
     line_gap = 12
-    title_height = 68 * len(title_lines)
-    body_height = 48 * len(body_lines)
-    box_height = title_height + body_height + 72
-    top = height - box_height - 88
-    if page.caption_position == "top":
-        top = 92
     if page.overlay_box:
         validate_text_contrast()
         draw.rounded_rectangle(

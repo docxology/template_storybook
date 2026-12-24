@@ -88,11 +88,9 @@ uv run python scripts/pipeline/stage_05_copy.py --project templates/template_sto
 
 ### Standalone repository (project root)
 
-Use Python 3.14 or 3.15 and reviewed standalone installation metadata/lock that
-resolve `research-project-template==5.3.0` against the actual released SDK.
-The canonical editable `../../..` SDK binding is monorepo-only: a raw source
-export is not an install-ready standalone release. Missing SDK publication or
-the reviewed installation projection remains a prerequisite.
+Use Python 3.14 or 3.15. The standalone package resolves its runtime
+dependencies directly from `pyproject.toml` and `uv.lock`; it does not require
+a Template monorepo SDK checkout.
 The project-relative commands preserve the
 [standalone owner's usage contract](https://github.com/docxology/template_storybook/blob/aae579f0c3db2b53664b5d637e525698eb60f6b6/README.md#L81-L102):
 
@@ -107,9 +105,8 @@ The existing PDF builder renders every configured page itself, then writes the
 PDF, manifest, summary, and contact sheet. Separate page scripts remain available
 for targeted work, for example `uv run python scripts/20_render_page_01.py`.
 The scripts accept `--project-root` to select another prepared project tree.
-Normal configured outputs and manifest paths are project-relative; the
-unresolved containment-hardening request is retained in
-[`TODO.md`](TODO.md#workflowz-review--2026-11-10), not claimed as fixed.
+Configured output paths are constrained to the project root, page slugs must be
+safe filename tokens, and manifest paths are project-relative.
 
 ### Template monorepo (root)
 

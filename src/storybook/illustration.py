@@ -13,6 +13,7 @@ from .models import Character, PageSpec, StorybookSpec
 from .text_layout import draw_page_text, load_font, pixel_wrapped_lines, text_height, text_width, wrapped_lines
 
 RGB = tuple[int, int, int]
+DESIGN_PAGE_SIZE = (1275, 1650)
 
 
 def _hex(color: str) -> RGB:
@@ -294,7 +295,9 @@ def _draw_family(draw: ImageDraw.ImageDraw, character: Character, centers: list[
 def _draw_cover_text(image: Image.Image, page: PageSpec) -> None:
     draw = ImageDraw.Draw(image, "RGBA")
     width, height = image.size
-    title_font = load_font(108, bold=True)
+    title_size = 108 if width >= 1275 else max(48, int(108 * width / 1275))
+    title_font = load_font(title_size, bold=True)
+    title_step = 122 if title_size == 108 else int(round(122 * title_size / 108))
     subtitle_font = load_font(32, bold=True)
     detail_font = load_font(27)
     small_font = load_font(24, bold=True)
@@ -305,7 +308,7 @@ def _draw_cover_text(image: Image.Image, page: PageSpec) -> None:
         x = (width - text_width(draw, line, title_font)) // 2
         draw.text((x + 6, y + 6), line, font=title_font, fill=(10, 12, 24, 235))
         draw.text((x, y), line, font=title_font, fill=(255, 249, 236, 255))
-        y += 122
+        y += title_step
     _draw_orbital_geometry(
         draw,
         width // 2,
@@ -555,10 +558,17 @@ def render_page_image(spec: StorybookSpec, page: PageSpec, output_path: Path | s
     """Render page image."""
     output = Path(output_path)
     output.parent.mkdir(parents=True, exist_ok=True)
-    width, height = spec.page_width, spec.page_height
+    page_width, page_height = spec.page_width, spec.page_height
     a, b, c, d = (_hex(color) for color in page.palette)
-    image = _gradient(width, height, a, b)
-    draw = ImageDraw.Draw(image, "RGBA")
+    image = _gradient(page_width, page_height, a, b)
+    scene_layer: Image.Image | None = None
+    width, height = page_width, page_height
+    if (page_width, page_height) == DESIGN_PAGE_SIZE:
+        draw = ImageDraw.Draw(image, "RGBA")
+    else:
+        scene_layer = Image.new("RGBA", DESIGN_PAGE_SIZE, (0, 0, 0, 0))
+        draw = ImageDraw.Draw(scene_layer, "RGBA")
+        width, height = DESIGN_PAGE_SIZE
     tessa, ciro = child_pair(spec.characters)
     # "cube_family" / "tetra_family" (named "The Square House" / "The Pointed House" in
     # content/story.yaml, matching the titles of the square_house/pointed_house pages)
@@ -752,6 +762,13 @@ def render_page_image(spec: StorybookSpec, page: PageSpec, output_path: Path | s
         _draw_character(draw, ciro, (770, 785), 190)
     else:
         raise ValueError(f"Unsupported scene: {page.scene}")
+
+    if scene_layer is not None:
+        scale = min(page_width / width, page_height / height)
+        scaled_size = (max(1, round(width * scale)), max(1, round(height * scale)))
+        scaled_scene = scene_layer.resize(scaled_size, Image.Resampling.LANCZOS)
+        offset = ((page_width - scaled_size[0]) // 2, (page_height - scaled_size[1]) // 2)
+        image.paste(scaled_scene, offset, scaled_scene)
 
     if page.slug == "cover":
         _draw_cover_text(image, page)
