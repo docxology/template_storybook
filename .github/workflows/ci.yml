@@ -17,4 +17,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
 
       - name: Test
-        run: uv run --no-progress --extra dev pytest -q
+        run: uv run --no-progress --extra dev pytest tests/ --cov=src --cov-branch --cov-fail-under=90
+
+      - name: Build wheel
+        run: uv build --wheel

@@ -128,6 +128,9 @@ def load_storybook(project_root: Path | str) -> StorybookSpec:
     if not isinstance(trim_size, str) or not trim_size.strip():
         raise ValueError("storybook.trim_size must be a non-empty string")
     trim_size = trim_size.strip().lower()
+    allowed_trim_sizes = ("custom", *sorted(TRIM_SIZES))
+    if trim_size not in allowed_trim_sizes:
+        raise ValueError(f"storybook.trim_size must be one of {allowed_trim_sizes}, got {trim_size!r}")
     if trim_size in TRIM_SIZES and (page_width, page_height) != TRIM_SIZES[trim_size]:
         raise ValueError(f"storybook page dimensions do not match trim_size={trim_size!r}")
     if page_width < 1 or page_height < 1:

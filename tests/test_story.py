@@ -84,6 +84,43 @@ def test_known_trim_size_rejects_mismatched_dimensions(isolated_project) -> None
         load_storybook(isolated_project)
 
 
+def test_unknown_trim_size_rejected(isolated_project) -> None:
+    story_path = isolated_project / "content" / "story.yaml"
+    payload = yaml.safe_load(story_path.read_text(encoding="utf-8"))
+    payload["storybook"]["trim_size"] = "portriat"
+    story_path.write_text(yaml.safe_dump(payload), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="trim_size") as error:
+        load_storybook(isolated_project)
+    assert "portrait" in str(error.value)
+    assert "square" in str(error.value)
+    assert "widescreen" in str(error.value)
+    assert "custom" in str(error.value)
+
+
+@pytest.mark.parametrize(
+    ("trim_size", "dimensions"),
+    [
+        ("portrait", (1275, 1650)),
+        ("square", (900, 900)),
+        ("widescreen", (1600, 900)),
+        ("custom", (800, 1200)),
+    ],
+)
+def test_named_and_custom_trim_sizes_remain_valid(
+    isolated_project, trim_size: str, dimensions: tuple[int, int]
+) -> None:
+    story_path = isolated_project / "content" / "story.yaml"
+    payload = yaml.safe_load(story_path.read_text(encoding="utf-8"))
+    payload["storybook"]["trim_size"] = trim_size
+    payload["storybook"]["page_width"], payload["storybook"]["page_height"] = dimensions
+    story_path.write_text(yaml.safe_dump(payload), encoding="utf-8")
+
+    spec = load_storybook(isolated_project)
+    assert spec.trim_size == trim_size
+    assert (spec.page_width, spec.page_height) == dimensions
+
+
 def test_accessibility_metadata_rejects_duplicate_slugs(isolated_project) -> None:
     spec = load_storybook(isolated_project)
     duplicate = replace(spec.pages[1], slug=spec.pages[0].slug)

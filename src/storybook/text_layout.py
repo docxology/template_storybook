@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import textwrap
+from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -19,6 +20,9 @@ MINIMUM_TEXT_CONTRAST = 4.5
 CAPTION_MARGIN = 86
 CAPTION_MAX_CHARS = 40
 PUBLICATION_MARGIN = 112
+DESIGN_PUBLICATION_SIZE = (1275, 1650)
+_PUBLICATION_TEXT_PADDING = 24
+_PUBLICATION_TITLE_GAP = 30
 _AUDIT_MAX_SAMPLES = 4000
 _AUDIT_OFFSETS = tuple(
     (dx, dy)
@@ -72,6 +76,12 @@ def _caption_layout(page: PageSpec, height: int) -> tuple[list[str], list[str], 
     return title_lines, body_lines, top, box_height
 
 
+def publication_panel(width: int, height: int) -> tuple[int, int, int, int]:
+    """Return the publication-information panel scaled to the canvas width."""
+    margin = min(PUBLICATION_MARGIN, max(48, width // 8))
+    return (margin - 38, 150, width - margin + 38, height - 170)
+
+
 def _audit_regions(width: int, height: int, page: PageSpec) -> list[tuple[int, int, int, int]]:
     if page.slug == "cover":
         return [
@@ -79,14 +89,7 @@ def _audit_regions(width: int, height: int, page: PageSpec) -> list[tuple[int, i
             (70, max(0, height - 360), width - 70, height - 50),
         ]
     if page.slug == "publication_information":
-        return [
-            (
-                PUBLICATION_MARGIN - 38,
-                150,
-                width - PUBLICATION_MARGIN + 38,
-                height - 170,
-            )
-        ]
+        return [publication_panel(width, height)]
     _, _, top, box_height = _caption_layout(page, height)
     return [
         (
@@ -230,16 +233,24 @@ def pixel_wrapped_lines(
     return lines
 
 
-def draw_publication_text(image: Image.Image, page: PageSpec) -> None:
-    validate_text_contrast()
-    draw = ImageDraw.Draw(image, "RGBA")
-    width, height = image.size
+@dataclass(frozen=True)
+class _PublicationLayout:
+    title_font: ImageFont.ImageFont | ImageFont.FreeTypeFont
+    title_lines: list[str]
+    title_line_height: int
+    body_font: ImageFont.ImageFont | ImageFont.FreeTypeFont
+    body_lines: list[str]
+    body_line_height: int
+    blank_height: int
+    body_top: int
+
+
+def _draw_publication_text_design(draw: ImageDraw.ImageDraw, page: PageSpec) -> None:
+    """Draw the publication text with the fixed portrait design geometry."""
     title_font = load_font(58, bold=True)
     body_font = load_font(32)
     small_font = load_font(26)
-    margin = 112
-    panel = (margin - 38, 150, width - margin + 38, height - 170)
-    draw.rounded_rectangle(panel, radius=28, fill=(255, 250, 240, 232), outline=(35, 38, 55, 170), width=4)
+    margin = PUBLICATION_MARGIN
     draw.text((margin, 198), page.title, font=title_font, fill=(24, 28, 42, 255))
     y = 296
     for line in wrapped_lines(page.text, 57):
@@ -249,6 +260,71 @@ def draw_publication_text(image: Image.Image, page: PageSpec) -> None:
         font = body_font if y < 690 else small_font
         draw.text((margin, y), line, font=font, fill=(24, 28, 42, 255))
         y += 43 if font is body_font else 36
+
+
+def _fit_publication_text(
+    draw: ImageDraw.ImageDraw, page: PageSpec, panel: tuple[int, int, int, int]
+) -> _PublicationLayout:
+    """Find the largest font scale whose wrapped publication text fits the panel."""
+    text_x = panel[0] + 38
+    max_width = max(1, panel[2] - _PUBLICATION_TEXT_PADDING - text_x)
+    bottom = panel[3] - _PUBLICATION_TEXT_PADDING
+    title_y = panel[1] + 48
+    candidate: _PublicationLayout | None = None
+    for step in range(41):
+        scale = 1.0 - step * 0.05
+        if scale < 0.35:
+            break
+        title_size = max(12, round(58 * scale))
+        body_size = max(10, round(32 * scale))
+        title_font = load_font(title_size, bold=True)
+        body_font = load_font(body_size)
+        title_lines = pixel_wrapped_lines(draw, page.title, title_font, max_width)
+        body_lines = pixel_wrapped_lines(draw, page.text, body_font, max_width)
+        title_line_height = max(round(title_size * 1.17), title_size + 4)
+        body_line_height = max(round(body_size * 1.34), body_size + 4)
+        blank_height = max(round(body_size * 0.875), 6)
+        body_top = title_y + len(title_lines) * title_line_height + _PUBLICATION_TITLE_GAP
+        y = body_top + sum(blank_height if not line else body_line_height for line in body_lines)
+        candidate = _PublicationLayout(
+            title_font=title_font,
+            title_lines=title_lines,
+            title_line_height=title_line_height,
+            body_font=body_font,
+            body_lines=body_lines,
+            body_line_height=body_line_height,
+            blank_height=blank_height,
+            body_top=body_top,
+        )
+        if y <= bottom and all(text_width(draw, line, title_font) <= max_width for line in title_lines):
+            if all(text_width(draw, line, body_font) <= max_width for line in body_lines):
+                return candidate
+    assert candidate is not None
+    return candidate
+
+
+def draw_publication_text(image: Image.Image, page: PageSpec) -> None:
+    validate_text_contrast()
+    draw = ImageDraw.Draw(image, "RGBA")
+    width, height = image.size
+    panel = publication_panel(width, height)
+    draw.rounded_rectangle(panel, radius=28, fill=(255, 250, 240, 232), outline=(35, 38, 55, 170), width=4)
+    if (width, height) == DESIGN_PUBLICATION_SIZE:
+        _draw_publication_text_design(draw, page)
+        return
+    layout = _fit_publication_text(draw, page, panel)
+    text_x = panel[0] + 38
+    y = panel[1] + 48
+    for line in layout.title_lines:
+        draw.text((text_x, y), line, font=layout.title_font, fill=(24, 28, 42, 255))
+        y += layout.title_line_height
+    y = layout.body_top
+    for line in layout.body_lines:
+        if not line:
+            y += layout.blank_height
+            continue
+        draw.text((text_x, y), line, font=layout.body_font, fill=(24, 28, 42, 255))
+        y += layout.body_line_height
 
 
 def draw_page_text(image: Image.Image, page: PageSpec) -> None:
