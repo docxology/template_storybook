@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw
 
 from storybook import load_storybook
 from storybook.illustration import draw_cube, draw_tetrahedron, render_page_image
+from storybook.text_layout import publication_panel
 
 
 def _canvas(size: tuple[int, int] = (320, 240)) -> tuple[Image.Image, ImageDraw.ImageDraw]:
@@ -77,3 +78,43 @@ def test_non_portrait_scenes_keep_main_characters_on_page(
         assert character_colors.issuperset({_hex_rgb(color) for color in required_colors})
         for color in required_colors:
             assert _hex_rgb(color) in colors, f"{slug} lost character color {color} at {page_width}x{page_height}"
+
+
+@pytest.mark.parametrize(
+    ("page_width", "page_height"),
+    [(900, 900), (1600, 900), (800, 1200)],
+)
+def test_publication_information_text_fits_panel_on_non_portrait_sizes(
+    project_root: Path, tmp_path: Path, page_width: int, page_height: int
+) -> None:
+    spec = replace(
+        load_storybook(project_root),
+        page_width=page_width,
+        page_height=page_height,
+        trim_size="custom",
+    )
+    page = spec.page_by_slug("publication_information")
+    out = render_page_image(spec, page, tmp_path / f"publication_{page_width}x{page_height}.png")
+    panel_left, panel_top, panel_right, panel_bottom = publication_panel(page_width, page_height)
+    ink = (24, 28, 42)
+
+    with Image.open(out) as rendered:
+        image = rendered.convert("RGB")
+
+    pixels = image.load()
+    ink_count = 0
+    outside: list[tuple[int, int]] = []
+    for y in range(image.height):
+        for x in range(image.width):
+            if pixels[x, y] != ink:
+                continue
+            ink_count += 1
+            if not (panel_left <= x < panel_right and panel_top <= y < panel_bottom):
+                outside.append((x, y))
+
+    assert ink_count > 0, "publication text was not rendered"
+    assert not outside, (
+        f"{len(outside)} text ink pixels rendered outside panel "
+        f"{(panel_left, panel_top, panel_right, panel_bottom)} at {page_width}x{page_height}: "
+        f"first={outside[0]}, last={outside[-1]}"
+    )

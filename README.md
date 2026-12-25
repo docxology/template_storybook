@@ -66,7 +66,7 @@ Publishing surface — 20 platforms, 0 published for the intended release:
 
 _Keywords: storybook, illustration, procedural graphics, reportlab, reproducible publishing._
 
-_Status legend: ✅ published (durable identifier recorded in `config.yaml`) · 🔵 reserved (identifier reserved but not yet registered by final publication) · 📚 historical reference (last published release; not intended-version publication evidence) · ⚪ available (adapter implemented and locally verifiable) · 🟡 planned. This block is generated. To update it, edit `manuscript/config.yaml`. From the `docxology/template` checkout, run `uv run python -m infrastructure.publishing.status_report --project "/path/to/project" --write`. Replace `/path/to/project` with the absolute path to the standalone checkout or a directory relative to Template, such as `projects/templates/<name>` for a bundled project._
+_Status legend: ✅ published (durable identifier recorded in `config.yaml`) · 🔵 reserved (identifier reserved but not yet registered by final publication) · 📚 historical reference (last published release; not intended-version publication evidence) · ⚪ available (adapter implemented and locally verifiable) · 🟡 planned. This block is generated. To update it, edit `docs/manuscript/config.yaml`. From the `docxology/template` checkout, run `uv run python -m infrastructure.publishing.status_report --project "/path/to/project" --write`. Replace `/path/to/project` with the absolute path to the standalone checkout or a directory relative to Template, such as `projects/templates/<name>` for a bundled project._
 <!-- PUBLISHING-STATUS:END -->
 
 The canonical renderer is [docxology/template](https://github.com/docxology/template)
@@ -149,7 +149,7 @@ The page scripts are intentionally thin so forks can add, remove, or reorder
 pages without moving rendering behavior out of `src/`.
 
 Configuration entry points are `content/story.yaml` for story data and
-`manuscript/config.yaml` / `manuscript/config.yaml.example` for repository
+`docs/manuscript/config.yaml` / `docs/manuscript/config.yaml.example` for repository
 pipeline metadata, render formats, and the Stage-02 script list.
 
 ## Tests
@@ -170,9 +170,11 @@ uv run pytest projects/templates/template_storybook/tests/ \
 The suite uses the real YAML content and renders real PNG/PDF artifacts.
 
 
-## Optional hardening
+## Continuous integration
 
-Default CI builds this template's wheel and runs focused behavioral tests. Further
-hardening can add native edition layout, accessible illustrations and reader review. The complete suites and native/provider acceptance remain opt-in;
-see [functional CI and hardening](../../../docs/development/ci.md) for commands
-and the evidence each lane establishes.
+The default CI workflow runs the test suite with the 90% branch-coverage gate
+and builds the template wheel. Further hardening can add native edition layout,
+accessible illustrations and reader review. The complete suites and
+native/provider acceptance remain opt-in; see the template monorepo's
+`docs/development/ci.md` for those commands and the evidence each lane
+establishes.

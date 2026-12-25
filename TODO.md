@@ -1,7 +1,7 @@
 # template_storybook TODO
 
 This backlog is future-only. Completed validation and dated review evidence are preserved in
-[`docs/maintenance/exemplar-backlog-history.md`](../../../docs/maintenance/exemplar-backlog-history.md)
+`docs/maintenance/exemplar-backlog-history.md` in the template monorepo
 or in source-owned generated receipts. Each active row must retain a stable ID, size, dependency,
 next action, proving artifact, acceptance command, and negative control; absence of an owner or external receipt
 keeps a capability blocked rather than silently promoting it.
@@ -82,7 +82,7 @@ does not implement a renderer repair or close any row.
   - **Acceptance probe:** `uv run --extra dev pytest tests/test_story.py::test_output_pdf_cannot_escape_project_root tests/test_rendering.py::test_manifest_paths_fail_closed_outside_root && uv run python scripts/90_build_storybook_pdf.py`
   - **Negative control / dependencies / constraints:** Existing relative outputs and the scripts' `--project-root` override must continue working, and normal manifest paths must remain project-relative. Resolve containment without requiring the destination file to exist; no network, dependency, or board prerequisite applies.
 
-- [ ] **TSB-20261110-05 — P3 — Reject misspelled or undeclared trim-size labels.** Size: Small.
+- [x] **TSB-20261110-05 — P3 — Reject misspelled or undeclared trim-size labels.** Size: Small.
   - **Outcome:** Only `custom` and keys declared in `TRIM_SIZES` load successfully; named sizes retain their dimensions check, while a typo fails at configuration time instead of silently behaving as custom metadata.
   - **Evidence:** [`src/storybook/story.py:98–103`](https://github.com/docxology/template_storybook/blob/aae579f0c3db2b53664b5d637e525698eb60f6b6/src/storybook/story.py#L98-L103) validates any non-empty string but checks dimensions only when the value occurs in [`TRIM_SIZES`, lines 44–48](https://github.com/docxology/template_storybook/blob/aae579f0c3db2b53664b5d637e525698eb60f6b6/src/storybook/story.py#L44-L48). Thus `portriat` bypasses the portrait contract. The [original configurable-surface contract](https://github.com/docxology/template_storybook/blob/aae579f0c3db2b53664b5d637e525698eb60f6b6/TODO.md#L28-L34) requires a future trim variant to add a schema value and its rendering/negative-control coverage, and limits current caption placement to top and bottom zones.
   - **Next action:** Add an explicit allowed-label check while retaining arbitrary positive dimensions for `custom`. Add `tests/test_story.py::test_unknown_trim_size_rejected` using a copied story with `trim_size: portriat`, and `tests/test_story.py::test_named_and_custom_trim_sizes_remain_valid` to exercise one matching named geometry and one custom geometry.
@@ -94,9 +94,10 @@ does not implement a renderer repair or close any row.
 
 The rows below describe remaining acceptance and repairs, not a claim that
 existing implementations are missing. Inspect current source and the dated
-[program record](../../../docs/maintenance/platform-4-upgrade.md) first.
+program record `docs/maintenance/platform-4-upgrade.md` in the template monorepo first.
 Set `P4_PROJECT_ROOT` to this project's absolute canonical checkout and prepare
-its locked environment using the [runtime matrix guide](../../../docs/development/public-runtime-matrix.md).
+its locked environment using the runtime matrix guide
+`docs/development/public-runtime-matrix.md` in the template monorepo.
 Run one project per pytest process under the producer's declared finite outer
 deadline and source-owned per-case limits. The whole-selection domain command
 is an explicit acceptance opt-in: prepare its declared unpaid tool/model
