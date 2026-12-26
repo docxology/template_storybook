@@ -1,3 +1,5 @@
+__version__ = "0.2.0"
+
 from .characters import character_by_id, child_pair, generate_cast, generate_character
 from .models import Character, PageSpec, RenderResult, StorybookSpec
 from .rendering import (
@@ -11,6 +13,7 @@ from .story import TRIM_SIZES, load_storybook, storybook_variables, validate_acc
 from .text_layout import audit_rendered_text_contrast, contrast_ratio, validate_text_contrast
 
 __all__ = [
+    "__version__",
     "Character",
     "PageSpec",
     "RenderResult",
