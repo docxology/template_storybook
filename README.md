@@ -178,3 +178,8 @@ accessible illustrations and reader review. The complete suites and
 native/provider acceptance remain opt-in; see the template monorepo's
 `docs/development/ci.md` for those commands and the evidence each lane
 establishes.
+
+## Repository compliance pointers
+
+- License: [LICENSE](LICENSE) (MIT or as declared in the repository).
+- Citation: [CITATION.cff](CITATION.cff) and the documentation in [docs/README.md](docs/README.md).
