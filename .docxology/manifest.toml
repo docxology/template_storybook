@@ -3,6 +3,5 @@ repo_id = "template_storybook"
 repo_name = "template_storybook"
 owner = ""
 orcid = ""
-hum_lab_project = ""
 tags = []
 license_note = ""
