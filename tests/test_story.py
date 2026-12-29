@@ -195,6 +195,69 @@ def test_output_pdf_cannot_escape_project_root(isolated_project, tmp_path, style
     assert not escaped.exists()
 
 
+def _configure_output_pdf(project, destination: str) -> None:
+    payload = _story_payload(project)
+    payload["storybook"]["output_pdf"] = destination
+    _write_story(project, payload)
+
+
+@pytest.mark.parametrize(
+    "destination",
+    ["content/book.pdf", "output-copy/book.pdf", "output/pdf/book", "output/pdf/book.pdf.yaml"],
+)
+def test_output_pdf_requires_a_pdf_under_output(isolated_project, destination: str) -> None:
+    _configure_output_pdf(isolated_project, destination)
+    with pytest.raises(ValueError, match="output_pdf"):
+        load_storybook(isolated_project)
+    assert not (isolated_project / "output").exists()
+
+
+@pytest.mark.parametrize("destination", ["output/directory.pdf", "output/blocked/book.pdf"])
+def test_output_pdf_rejects_a_directory_or_blocked_parent(isolated_project, destination: str) -> None:
+    _configure_output_pdf(isolated_project, destination)
+    (isolated_project / "output" / "directory.pdf").mkdir(parents=True)
+    (isolated_project / "output" / "blocked").touch()
+
+    with pytest.raises(ValueError, match="output_pdf"):
+        load_storybook(isolated_project)
+
+
+@pytest.mark.parametrize("directory", ["output", "output/pdf"])
+def test_output_pdf_rejects_redirected_directories(isolated_project, directory: str) -> None:
+    _configure_output_pdf(isolated_project, "output/pdf/book.pdf")
+    link = isolated_project / directory
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(isolated_project / "content", target_is_directory=True)
+
+    with pytest.raises(ValueError, match="output_pdf"):
+        load_storybook(isolated_project)
+
+
+@pytest.mark.parametrize("link_type", ["symlink", "hardlink"])
+def test_output_pdf_cannot_alias_story_input(isolated_project, link_type: str) -> None:
+    source = isolated_project / "content" / "story.yaml"
+    target = isolated_project / load_storybook(isolated_project).output_pdf
+    target.parent.mkdir(parents=True)
+    if link_type == "symlink":
+        target.symlink_to(source)
+    else:
+        target.hardlink_to(source)
+
+    with pytest.raises(ValueError, match="output_pdf"):
+        load_storybook(isolated_project)
+
+
+def test_output_pdf_accepts_an_existing_custom_pdf(isolated_project) -> None:
+    destination = "output/editions/print.PDF"
+    _configure_output_pdf(isolated_project, destination)
+    target = isolated_project / destination
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b"previous edition")
+
+    assert load_storybook(isolated_project).output_pdf.as_posix() == destination
+    assert target.read_bytes() == b"previous edition"
+
+
 @pytest.mark.parametrize("bad_slug", ["../outside", "nested/page", "a\\b"])
 def test_page_slug_rejects_path_tokens(isolated_project, bad_slug: str) -> None:
     payload = _story_payload(isolated_project)

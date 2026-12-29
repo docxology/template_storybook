@@ -105,8 +105,10 @@ The existing PDF builder renders every configured page itself, then writes the
 PDF, manifest, summary, and contact sheet. Separate page scripts remain available
 for targeted work, for example `uv run python scripts/20_render_page_01.py`.
 The scripts accept `--project-root` to select another prepared project tree.
-Configured output paths are constrained to the project root, page slugs must be
-safe filename tokens, and manifest paths are project-relative.
+Set `storybook.output_pdf` in `content/story.yaml` to a relative `.pdf` path
+under `output/`, such as `output/pdf/my-book.pdf`. The loader rejects parent
+segments, symbolic links and files with multiple hard links before rendering.
+Page slugs must be safe filename tokens and manifest paths are project-relative.
 
 ### Template monorepo (root)
 
