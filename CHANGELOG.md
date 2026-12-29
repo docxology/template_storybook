@@ -6,6 +6,18 @@ All notable changes to `compliance-template_storybook` are documented here. The 
 
 ## [Unreleased]
 
+### Fixed
+
+- Validate the storybook PDF destination before rendering so a build cannot
+  overwrite project inputs through a misconfigured path or file link.
+- Render only the six numbered manuscript sections in both the standalone
+  configuration and the fork example.
+- Align the CodeMeta version with the package and citation metadata.
+
+### Security
+
+- Pin the checkout and uv setup actions in CI to full commit hashes.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added

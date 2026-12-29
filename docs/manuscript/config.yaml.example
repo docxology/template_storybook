@@ -50,3 +50,11 @@ analysis:
     - "31_render_page_12.py"
     - "32_render_page_13.py"
     - "90_build_storybook_pdf.py"
+
+files:
+  - "00_abstract.md"
+  - "01_introduction.md"
+  - "02_architecture.md"
+  - "03_story_and_graphics.md"
+  - "04_reproducibility.md"
+  - "99_references.md"

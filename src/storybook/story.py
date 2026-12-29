@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import stat
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, cast
@@ -91,10 +92,22 @@ def _output_pdf_path(storybook: Mapping[str, object], root: Path) -> Path:
         raise ValueError(f"storybook.output_pdf must be relative to the project root, got {raw!r}")
     if ".." in candidate.parts:
         raise ValueError(f"storybook.output_pdf must not contain parent-directory segments, got {raw!r}")
-    resolved_root = root.resolve()
-    resolved_target = (root / candidate).resolve()
-    if resolved_target == resolved_root or not resolved_target.is_relative_to(resolved_root):
-        raise ValueError(f"storybook.output_pdf must resolve inside the project root, got {raw!r}")
+    if not candidate.is_relative_to("output") or candidate.suffix.lower() != ".pdf":
+        raise ValueError(f"storybook.output_pdf must be a .pdf file under output/, got {raw!r}")
+
+    # Resolve the project root first so a link at output/ itself cannot redirect the build.
+    target = root.resolve() / candidate
+    if target.resolve() != target:
+        raise ValueError(f"storybook.output_pdf must not follow symbolic links, got {raw!r}")
+    try:
+        info = target.lstat()
+    except FileNotFoundError:
+        return candidate
+    except OSError as error:
+        raise ValueError(f"Cannot inspect storybook.output_pdf {raw!r}") from error
+    # ReportLab truncates an existing file, including any input hard-linked to it.
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ValueError(f"storybook.output_pdf must name an unshared regular file, got {raw!r}")
     return candidate
 
 

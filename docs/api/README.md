@@ -18,9 +18,11 @@ does not expose an HTTP API or fetch illustrations from a service.
 
 A minimal read-only inspection after setup is `load_storybook(Path("."))`.
 See the [story data guide](../../content/README.md) for editable input.
-Configured output paths are constrained to the project root. Full renders
-remove PNGs in `output/figures/storybook_pages/` whose names no longer appear
-in the current story.
+`load_storybook` requires `storybook.output_pdf` to name a `.pdf` file under
+`output/` relative to the project root. It rejects parent segments and symbolic
+links. An existing destination must be a regular file with a single hard link.
+Validation runs before full renders remove obsolete PNGs in
+`output/figures/storybook_pages/`.
 
 ## Page accessibility metadata
 

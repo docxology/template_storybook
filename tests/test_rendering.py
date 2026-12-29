@@ -74,6 +74,25 @@ def test_build_storybook_pdf_writes_manifest_and_pdf(isolated_project) -> None:
     assert _pdf_media_box(data) == (float(spec.page_width), float(spec.page_height))
 
 
+def test_build_rejects_source_destination_before_cleanup_or_rendering(isolated_project) -> None:
+    source = isolated_project / "content" / "story.yaml"
+    payload = yaml.safe_load(source.read_text(encoding="utf-8"))
+    payload["storybook"]["output_pdf"] = "content/story.yaml"
+    source.write_text(yaml.safe_dump(payload), encoding="utf-8")
+    original = source.read_bytes()
+    pages = isolated_project / "output" / "figures" / "storybook_pages"
+    pages.mkdir(parents=True)
+    stale = pages / "99_retired_page.png"
+    stale.write_bytes(b"old page")
+
+    with pytest.raises(ValueError, match="output_pdf"):
+        build_storybook_pdf(isolated_project)
+
+    assert source.read_bytes() == original
+    assert list(pages.iterdir()) == [stale]
+    assert stale.read_bytes() == b"old page"
+
+
 def test_build_storybook_pdf_respects_square_page_size(isolated_project) -> None:
     """A square (1:1) page size is not a 3:4 ratio like the default 1275x1650 config.
 
